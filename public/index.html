@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IoT Dashboard - Sensor Monitoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      .status-badge {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+      <!-- Header -->
+      <div
+        class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg shadow-lg p-6 mb-8"
+      >
+        <h1 class="text-3xl font-bold text-white mb-2">
+          🌡️ IoT Dashboard - Monitoring Sensor Real-time
+        </h1>
+        <p class="text-blue-100">UTS Semester 5 - Internet of Things</p>
+        <div class="mt-4 flex items-center space-x-4">
+          <div class="flex items-center">
+            <div
+              id="connectionStatus"
+              class="w-3 h-3 rounded-full bg-green-400 status-badge mr-2"
+            ></div>
+            <span class="text-white text-sm">Connected</span>
+          </div>
+          <div class="text-white text-sm" id="lastUpdate">Last update: -</div>
+        </div>
+      </div>
+
+      <!-- Real-time Sensor Data Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Temperature Card -->
+        <div
+          class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-gray-600 text-sm font-semibold">SUHU</h3>
+            <span class="text-2xl">🌡️</span>
+          </div>
+          <div class="text-3xl font-bold text-blue-600" id="currentTemp">
+            --
+          </div>
+          <div class="text-gray-500 text-sm mt-1">°Celsius</div>
+        </div>
+
+        <!-- Humidity Card -->
+        <div
+          class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-gray-600 text-sm font-semibold">KELEMBABAN</h3>
+            <span class="text-2xl">💧</span>
+          </div>
+          <div class="text-3xl font-bold text-green-600" id="currentHumidity">
+            --
+          </div>
+          <div class="text-gray-500 text-sm mt-1">%</div>
+        </div>
+
+        <!-- LDR Card -->
+        <div
+          class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-gray-600 text-sm font-semibold">KECERAHAN (LDR)</h3>
+            <span class="text-2xl">☀️</span>
+          </div>
+          <div class="text-3xl font-bold text-yellow-600" id="currentLDR">
+            --
+          </div>
+          <div class="text-gray-500 text-sm mt-1">ADC Value (0-4095)</div>
+        </div>
+
+        <!-- Relay Control Card -->
+        <div
+          class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-gray-600 text-sm font-semibold">KONTROL RELAY</h3>
+            <span class="text-2xl">🔌</span>
+          </div>
+          <div class="mb-4">
+            <span class="text-lg font-semibold">Status: </span>
+            <span id="relayStatus" class="text-2xl font-bold">--</span>
+          </div>
+          <div class="flex space-x-2">
+            <button
+              onclick="controlRelay('ON')"
+              class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded transition-colors"
+            >
+              ON
+            </button>
+            <button
+              onclick="controlRelay('OFF')"
+              class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded transition-colors"
+            >
+              OFF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics Section -->
+      <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">
+          📊 Statistik Hari Ini
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Temperature Stats -->
+          <div class="border-l-4 border-blue-500 pl-4">
+            <h3 class="text-lg font-semibold text-gray-700 mb-3">Suhu (°C)</h3>
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Rata-rata:</span>
+                <span class="font-bold text-blue-600" id="avgTemp">--</span>
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Maksimum:</span>
+                  <span class="font-bold text-red-600" id="maxTemp">--</span>
+                </div>
+                <div class="text-xs text-gray-500 text-right" id="maxTempTime">
+                  -
+                </div>
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Minimum:</span>
+                  <span class="font-bold text-blue-400" id="minTemp">--</span>
+                </div>
+                <div class="text-xs text-gray-500 text-right" id="minTempTime">
+                  -
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Humidity Stats -->
+          <div class="border-l-4 border-green-500 pl-4">
+            <h3 class="text-lg font-semibold text-gray-700 mb-3">
+              Kelembaban (%)
+            </h3>
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Rata-rata:</span>
+                <span class="font-bold text-green-600" id="avgHumidity"
+                  >--</span
+                >
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Maksimum:</span>
+                  <span class="font-bold text-green-700" id="maxHumidity"
+                    >--</span
+                  >
+                </div>
+                <div
+                  class="text-xs text-gray-500 text-right"
+                  id="maxHumidityTime"
+                >
+                  -
+                </div>
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Minimum:</span>
+                  <span class="font-bold text-green-400" id="minHumidity"
+                    >--</span
+                  >
+                </div>
+                <div
+                  class="text-xs text-gray-500 text-right"
+                  id="minHumidityTime"
+                >
+                  -
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LDR Stats -->
+          <div class="border-l-4 border-yellow-500 pl-4">
+            <h3 class="text-lg font-semibold text-gray-700 mb-3">
+              Kecerahan (LDR)
+            </h3>
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Rata-rata:</span>
+                <span class="font-bold text-yellow-600" id="avgLDR">--</span>
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Maksimum:</span>
+                  <span class="font-bold text-yellow-700" id="maxLDR">--</span>
+                </div>
+                <div class="text-xs text-gray-500 text-right" id="maxLDRTime">
+                  -
+                </div>
+              </div>
+              <div class="border-t pt-2">
+                <div class="flex justify-between mb-1">
+                  <span class="text-gray-600">Minimum:</span>
+                  <span class="font-bold text-yellow-400" id="minLDR">--</span>
+                </div>
+                <div class="text-xs text-gray-500 text-right" id="minLDRTime">
+                  -
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 text-center text-sm text-gray-500">
+          Total Record Hari Ini:
+          <span class="font-bold" id="totalRecords">0</span>
+        </div>
+      </div>
+
+      <!-- Chart Section -->
+      <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 class="text-2xl font-bold text-gray-800 mb-6">
+          📈 Grafik Data Sensor Hari Ini
+        </h2>
+        <div class="h-96">
+          <canvas id="sensorChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white rounded-lg shadow-md p-6">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-gray-800">
+            📋 History Data Sensor
+          </h2>
+          <div class="flex space-x-2">
+            <button
+              onclick="loadHistory()"
+              class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded"
+            >
+              🔄 Refresh
+            </button>
+            <button
+              onclick="testSoalEndpoint()"
+              class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded"
+            >
+              📝 Test Soal API
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full table-auto">
+            <thead class="bg-gray-200">
+              <tr>
+                <th class="px-4 py-2 text-left">ID</th>
+                <th class="px-4 py-2 text-left">Suhu (°C)</th>
+                <th class="px-4 py-2 text-left">Kelembaban (%)</th>
+                <th class="px-4 py-2 text-left">LDR</th>
+                <th class="px-4 py-2 text-left">Relay</th>
+                <th class="px-4 py-2 text-left">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-gray-200">
+              <tr>
+                <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                  Loading data...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let chart = null;
+      let eventSource = null;
+
+      // Initialize SSE connection for real-time data
+      function initSSE() {
+        eventSource = new EventSource("/api/sensor/stream");
+
+        eventSource.onmessage = function (event) {
+          const data = JSON.parse(event.data);
+          updateRealtimeData(data);
+          updateConnectionStatus(true);
+        };
+
+        eventSource.onerror = function (error) {
+          console.error("SSE Error:", error);
+          updateConnectionStatus(false);
+        };
+      }
+
+      // Update real-time sensor data
+      function updateRealtimeData(data) {
+        document.getElementById("currentTemp").textContent =
+          data.temperature?.toFixed(2) || "--";
+        document.getElementById("currentHumidity").textContent =
+          data.humidity?.toFixed(2) || "--";
+        document.getElementById("currentLDR").textContent = data.ldr || "--";
+
+        const relayStatus = document.getElementById("relayStatus");
+        relayStatus.textContent = data.relay || "--";
+        relayStatus.className =
+          data.relay === "ON"
+            ? "text-2xl font-bold text-green-600"
+            : "text-2xl font-bold text-red-600";
+
+        const now = new Date();
+        document.getElementById(
+          "lastUpdate"
+        ).textContent = `Last update: ${now.toLocaleTimeString("id-ID")}`;
+      }
+
+      // Update connection status
+      function updateConnectionStatus(connected) {
+        const statusElement = document.getElementById("connectionStatus");
+        if (connected) {
+          statusElement.className =
+            "w-3 h-3 rounded-full bg-green-400 status-badge mr-2";
+        } else {
+          statusElement.className =
+            "w-3 h-3 rounded-full bg-red-400 status-badge mr-2";
+        }
+      }
+
+      // Load statistics
+      async function loadStats() {
+        try {
+          const response = await fetch("/api/sensor/stats");
+          const result = await response.json();
+
+          if (result.success) {
+            const stats = result.data;
+
+            // Temperature
+            document.getElementById("avgTemp").textContent =
+              stats.avg_temperature || "--";
+            document.getElementById("maxTemp").textContent =
+              stats.max_temperature || "--";
+            document.getElementById("minTemp").textContent =
+              stats.min_temperature || "--";
+            document.getElementById("maxTempTime").textContent =
+              stats.max_temperature_time
+                ? "⏰ " +
+                  new Date(stats.max_temperature_time).toLocaleString("id-ID")
+                : "-";
+            document.getElementById("minTempTime").textContent =
+              stats.min_temperature_time
+                ? "⏰ " +
+                  new Date(stats.min_temperature_time).toLocaleString("id-ID")
+                : "-";
+
+            // Humidity
+            document.getElementById("avgHumidity").textContent =
+              stats.avg_humidity || "--";
+            document.getElementById("maxHumidity").textContent =
+              stats.max_humidity || "--";
+            document.getElementById("minHumidity").textContent =
+              stats.min_humidity || "--";
+            document.getElementById("maxHumidityTime").textContent =
+              stats.max_humidity_time
+                ? "⏰ " +
+                  new Date(stats.max_humidity_time).toLocaleString("id-ID")
+                : "-";
+            document.getElementById("minHumidityTime").textContent =
+              stats.min_humidity_time
+                ? "⏰ " +
+                  new Date(stats.min_humidity_time).toLocaleString("id-ID")
+                : "-";
+
+            // LDR
+            document.getElementById("avgLDR").textContent =
+              stats.avg_ldr || "--";
+            document.getElementById("maxLDR").textContent =
+              stats.max_ldr || "--";
+            document.getElementById("minLDR").textContent =
+              stats.min_ldr || "--";
+            document.getElementById("maxLDRTime").textContent =
+              stats.max_ldr_time
+                ? "⏰ " + new Date(stats.max_ldr_time).toLocaleString("id-ID")
+                : "-";
+            document.getElementById("minLDRTime").textContent =
+              stats.min_ldr_time
+                ? "⏰ " + new Date(stats.min_ldr_time).toLocaleString("id-ID")
+                : "-";
+
+            document.getElementById("totalRecords").textContent =
+              stats.total_records || "0";
+          }
+        } catch (error) {
+          console.error("Error loading stats:", error);
+        }
+      }
+
+      // Load history data
+      async function loadHistory() {
+        try {
+          const response = await fetch("/api/sensor/history?limit=10");
+          const result = await response.json();
+
+          console.log("History API Response:", result); // Debug log
+
+          const tbody = document.getElementById("historyTableBody");
+          tbody.innerHTML = ""; // Clear existing rows
+
+          if (result.success && result.data && result.data.length > 0) {
+            result.data.forEach((row) => {
+              const tr = document.createElement("tr");
+              tr.className = "hover:bg-gray-50";
+              tr.innerHTML = `
+                <td class="px-4 py-2">${row.id}</td>
+                <td class="px-4 py-2">${parseFloat(row.temperature).toFixed(
+                  2
+                )}</td>
+                <td class="px-4 py-2">${parseFloat(row.humidity).toFixed(
+                  2
+                )}</td>
+                <td class="px-4 py-2">${row.ldr}</td>
+                <td class="px-4 py-2">
+                  <span class="px-2 py-1 rounded text-xs font-semibold ${
+                    row.relay === "ON"
+                      ? "bg-green-200 text-green-800"
+                      : "bg-red-200 text-red-800"
+                  }">
+                    ${row.relay}
+                  </span>
+                </td>
+                <td class="px-4 py-2 text-sm">${new Date(
+                  row.timestamp
+                ).toLocaleString("id-ID")}</td>
+              `;
+              tbody.appendChild(tr);
+            });
+          } else {
+            // Jika tidak ada data
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                  Belum ada data sensor
+                </td>
+              </tr>
+            `;
+          }
+        } catch (error) {
+          console.error("Error loading history:", error);
+          const tbody = document.getElementById("historyTableBody");
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-red-500">
+                Error loading data: ${error.message}
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      // Control relay
+      async function controlRelay(state) {
+        try {
+          const response = await fetch("/api/relay/control", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ state }),
+          });
+
+          const result = await response.json();
+        } catch (error) {
+          console.error("Error controlling relay:", error);
+          alert("❌ Error: " + error.message);
+        }
+      }
+
+      // Load chart data
+      async function loadChartData() {
+        try {
+          const response = await fetch("/api/sensor/today");
+          const result = await response.json();
+
+          if (result.success && result.data.length > 0) {
+            const data = result.data;
+            const labels = data.map((d) => d.time);
+            const temperatures = data.map((d) => d.temperature);
+            const humidities = data.map((d) => d.humidity);
+            const ldrs = data.map((d) => d.ldr / 40); // Scale down for better visualization
+
+            if (chart) {
+              chart.destroy();
+            }
+
+            const ctx = document.getElementById("sensorChart").getContext("2d");
+            chart = new Chart(ctx, {
+              type: "line",
+              data: {
+                labels: labels,
+                datasets: [
+                  {
+                    label: "Suhu (°C)",
+                    data: temperatures,
+                    borderColor: "rgb(59, 130, 246)",
+                    backgroundColor: "rgba(59, 130, 246, 0.1)",
+                    tension: 0.4,
+                  },
+                  {
+                    label: "Kelembaban (%)",
+                    data: humidities,
+                    borderColor: "rgb(34, 197, 94)",
+                    backgroundColor: "rgba(34, 197, 94, 0.1)",
+                    tension: 0.4,
+                  },
+                  {
+                    label: "LDR (scaled)",
+                    data: ldrs,
+                    borderColor: "rgb(234, 179, 8)",
+                    backgroundColor: "rgba(234, 179, 8, 0.1)",
+                    tension: 0.4,
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: {
+                    position: "top",
+                  },
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                  },
+                },
+              },
+            });
+          }
+        } catch (error) {
+          console.error("Error loading chart data:", error);
+        }
+      }
+
+      // Test endpoint soal - Untuk melihat format JSON sesuai soal
+      async function testSoalEndpoint() {
+        try {
+          const response = await fetch("/api/sensor/soal");
+          const data = await response.json();
+
+          // Tampilkan dalam console
+          console.log("📝 Data Format Soal UTS:", data);
+
+          // Tampilkan dalam alert dengan format JSON yang rapi
+          alert(
+            "✅ Data berhasil diambil!\n\nLihat Console (F12) untuk detail lengkap.\n\nAtau akses: http://localhost:3000/api/sensor/soal"
+          );
+
+          // Buka tab baru dengan JSON
+          window.open("/api/sensor/soal", "_blank");
+        } catch (error) {
+          console.error("Error testing soal endpoint:", error);
+          alert("❌ Error: " + error.message);
+        }
+      }
+
+      // Initialize on page load
+      window.onload = function () {
+        initSSE();
+        loadStats();
+        loadHistory();
+        loadChartData();
+
+        // Refresh stats and history every 30 seconds
+        setInterval(() => {
+          loadStats();
+          loadHistory();
+          loadChartData();
+        }, 30000);
+      };
+
+      // Cleanup on page unload
+      window.onbeforeunload = function () {
+        if (eventSource) {
+          eventSource.close();
+        }
+      };
+    </script>
+  </body>
+</html>
